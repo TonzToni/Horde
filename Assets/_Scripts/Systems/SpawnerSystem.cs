@@ -3,15 +3,14 @@ using Unity.Transforms;
 using Unity.Mathematics;
 using UnityEngine;
 
+[WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation)]
 public partial struct SpawnerSystem : ISystem
 {
-    private Unity.Mathematics.Random randomSeed;
     private EntityQuery zombieQuery;
 
     public void OnCreate(ref SystemState state)
     {
         state.RequireForUpdate<SpawnerData>();
-        randomSeed = new Unity.Mathematics.Random(3485);
 
         zombieQuery = SystemAPI.QueryBuilder().WithAll<ZombieTag>().Build();
     }
@@ -28,14 +27,11 @@ public partial struct SpawnerSystem : ISystem
         {
             spawner.ValueRW.SpawnTimer -= deltaTime;
 
-            while (spawner.ValueRW.SpawnTimer <= 0f)
+            while (spawner.ValueRW.SpawnTimer <= 0f && totalZombies < 500)
             {
                 spawner.ValueRW.SpawnTimer += spawner.ValueRO.SpawnInterval;
 
                 Entity newZombie = ecb.Instantiate(spawner.ValueRO.ZombiePrefab);
-                
-                float randomAngle = randomSeed.NextFloat(0f, math.PI * 2f);
-                float3 randomDir = new float3(math.cos(randomAngle), 0f, math.sin(randomAngle));
 
                 ecb.SetComponent(newZombie, LocalTransform.FromPosition(transform.ValueRO.Position));
 
@@ -44,7 +40,7 @@ public partial struct SpawnerSystem : ISystem
                 ecb.SetComponent(newZombie, new ZombieMovementData
                 {
                     movementSpeed = prefabSpeed,
-                    moveDirection = randomDir,
+                    moveDirection = float3.zero, // The movement system will overwrite this anyway
                     startPosition = transform.ValueRO.Position
                 });
             }

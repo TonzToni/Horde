@@ -7,8 +7,10 @@ public class PlayerAuthoring : MonoBehaviour
     {
         public override void Bake(PlayerAuthoring authoring)
         {
-            var entity = GetEntity(TransformUsageFlags.Dynamic);
-            AddComponent<PlayerTag>(entity);
+            Entity entity = GetEntity(TransformUsageFlags.Dynamic);
+            AddComponent<Player>(entity);
         }
     }
 }
+
+public struct Player : IComponentData { }

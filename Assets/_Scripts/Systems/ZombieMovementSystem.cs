@@ -5,7 +5,6 @@ using Unity.Mathematics;
 using Unity.Collections;
 using Unity.Physics;
 
-[UpdateInGroup(typeof(SimulationSystemGroup))]
 [WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation)]
 [BurstCompile]
 public partial struct ZombieMovementSystem : ISystem
@@ -16,7 +15,7 @@ public partial struct ZombieMovementSystem : ISystem
     public void OnCreate(ref SystemState state)
     {
         state.RequireForUpdate<ZombieMovementData>();
-        playerQuery = SystemAPI.QueryBuilder().WithAll<PlayerTag, LocalTransform>().Build();
+        playerQuery = SystemAPI.QueryBuilder().WithAll<Player, LocalTransform>().Build();
     }
 
     [BurstCompile]
@@ -55,7 +54,7 @@ public partial struct MoveTowardPlayerJob : IJobEntity
     public EntityCommandBuffer.ParallelWriter Ecb;
     [ReadOnly] public NativeArray<float3> PlayerPositions;
 
-    // Notice we added 'ref PhysicsVelocity velocity' here
+    [BurstCompile]
     public void Execute(Entity entity, [ChunkIndexInQuery] int chunkIndex, ref LocalTransform transform, ref PhysicsVelocity velocity, ref ZombieMovementData movementData)
     {
         float3 closestPos = float3.zero;
@@ -77,22 +76,18 @@ public partial struct MoveTowardPlayerJob : IJobEntity
         if (foundPlayer)
         {
             float3 offset = closestPos - transform.Position;
-            // Ignore the Y axis so they don't try to fly up or dig into the floor
             offset.y = 0; 
 
             if (math.lengthsq(offset) > 0.01f)
             {
                 movementData.moveDirection = math.normalize(offset);
                 
-                // 1. INSTEAD of modifying position, we set the physics velocity directly
                 velocity.Linear = movementData.moveDirection * movementData.movementSpeed;
                 
-                // 2. We can still set rotation manually so they look at the player
                 transform.Rotation = quaternion.LookRotationSafe(movementData.moveDirection, math.up());
             }
             else
             {
-                // If they reach the player exactly, stop moving
                 velocity.Linear = float3.zero;
             }
         }

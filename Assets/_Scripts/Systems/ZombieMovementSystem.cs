@@ -5,8 +5,8 @@ using Unity.Mathematics;
 using Unity.Collections;
 using Unity.Physics;
 
-[WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation)]
 [BurstCompile]
+[WorldSystemFilter(WorldSystemFilterFlags.ServerSimulation)]
 public partial struct ZombieMovementSystem : ISystem
 {
     private EntityQuery playerQuery;
@@ -60,6 +60,7 @@ public partial struct MoveTowardPlayerJob : IJobEntity
         float3 closestPos = float3.zero;
         float closestDistSq = float.MaxValue;
         bool foundPlayer = false;
+        bool playerMoveAfterContact = false;
 
         for (int i = 0; i < PlayerPositions.Length; i++)
         {
@@ -78,7 +79,7 @@ public partial struct MoveTowardPlayerJob : IJobEntity
             float3 offset = closestPos - transform.Position;
             offset.y = 0; 
 
-            if (math.lengthsq(offset) > 0.01f)
+            if (math.lengthsq(offset) > 2f && !playerMoveAfterContact)
             {
                 movementData.moveDirection = math.normalize(offset);
                 
@@ -89,7 +90,11 @@ public partial struct MoveTowardPlayerJob : IJobEntity
             else
             {
                 velocity.Linear = float3.zero;
+                playerMoveAfterContact = true;
             }
+
+            if (math.lengthsq(offset) > 3f && playerMoveAfterContact)
+                playerMoveAfterContact = false;
         }
 
         float distanceTraveled = math.distance(transform.Position, movementData.startPosition);

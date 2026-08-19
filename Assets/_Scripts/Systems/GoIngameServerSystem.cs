@@ -19,6 +19,8 @@ public partial struct GoInGameServerSystem : ISystem
 
         EntitiesReferences entitiesReferences = SystemAPI.GetSingleton<EntitiesReferences>();
 
+        UnityEngine.Debug.Log("hey chud");
+
         foreach (var (id, entity) in SystemAPI.Query<RefRO<NetworkId>>().WithEntityAccess().WithNone<NetworkStreamInGame>())
         {
             ecb.AddComponent<NetworkStreamInGame>(entity);

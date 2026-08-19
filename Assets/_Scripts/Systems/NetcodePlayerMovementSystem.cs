@@ -10,6 +10,7 @@ public partial struct NetcodePlayerMovementSystem : ISystem
     [BurstCompile]
     public void OnUpdate(ref SystemState state)
     {
+        UnityEngine.Debug.Log("sdfadfasdfsdf");
         float moveSpeed = 10f;
         float deltaTime = SystemAPI.Time.DeltaTime;
 

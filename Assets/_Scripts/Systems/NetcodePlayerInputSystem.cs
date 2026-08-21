@@ -27,6 +27,7 @@ partial struct NetcodePlayerInputSystem : ISystem
         if (keyboard == null) return;
 
         float2 inputVector = float2.zero;
+        bool jump = false;
 
         // Read WASD keys
         if (keyboard.wKey.isPressed) inputVector.y = +1f;
@@ -40,11 +41,14 @@ partial struct NetcodePlayerInputSystem : ISystem
             inputVector = math.normalize(inputVector);
         }
 
+        jump = keyboard.spaceKey.IsActuated();
+
         foreach (RefRW<NetcodePlayerInput> netcodePlayerInput 
         in SystemAPI.Query<RefRW<NetcodePlayerInput>>().WithAll<GhostOwnerIsLocal>())
         {
             netcodePlayerInput.ValueRW.inputVector = inputVector;
             netcodePlayerInput.ValueRW.lookYaw = cameraYaw;
+            netcodePlayerInput.ValueRW.jump = jump;
         }
     }
 

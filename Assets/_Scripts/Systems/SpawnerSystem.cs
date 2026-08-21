@@ -18,7 +18,7 @@ public partial struct SpawnerSystem : ISystem
     public void OnUpdate(ref SystemState state)
     {
         int totalZombies = zombieQuery.CalculateEntityCount();
-        Debug.Log($"Current Horde Size: {totalZombies}");
+        //Debug.Log($"Current Horde Size: {totalZombies}");
 
         float deltaTime = SystemAPI.Time.DeltaTime;
         var ecb = new EntityCommandBuffer(Unity.Collections.Allocator.Temp);

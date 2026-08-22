@@ -1,21 +1,25 @@
-using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.NetCode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 [UpdateInGroup(typeof(GhostInputSystemGroup))]
-partial struct NetcodePlayerInputSystem : ISystem
+public partial class NetcodePlayerInputSystem : SystemBase
 {
-    [BurstCompile]
-    public void OnCreate(ref SystemState state)
+    private PlayerInputActions _inputActions;
+
+    protected override void OnCreate()
     {
-        state.RequireForUpdate<NetworkStreamInGame>();
-        state.RequireForUpdate<NetcodePlayerInput>();
+        _inputActions = new PlayerInputActions();
+        _inputActions.Enable();
     }
 
-    public void OnUpdate(ref SystemState state)
+    protected override void OnDestroy()
+    {
+        _inputActions?.Disable();
+    }
+
+    protected override void OnUpdate()
     {
         float cameraYaw = 0f;
         if (Camera.main != null)
@@ -23,38 +27,22 @@ partial struct NetcodePlayerInputSystem : ISystem
             cameraYaw = Camera.main.transform.eulerAngles.y;
         }
 
-        var keyboard = Keyboard.current;
-        if (keyboard == null) return;
-
-        float2 inputVector = float2.zero;
-        bool jump = false;
-
-        // Read WASD keys
-        if (keyboard.wKey.isPressed) inputVector.y = +1f;
-        if (keyboard.sKey.isPressed) inputVector.y = -1f;
-        if (keyboard.aKey.isPressed) inputVector.x = -1f;
-        if (keyboard.dKey.isPressed) inputVector.x = +1f;
-
-        // Normalize so walking diagonally isn't twice as fast
-        if (math.lengthsq(inputVector) > 0)
-        {
-            inputVector = math.normalize(inputVector);
-        }
-
-        jump = keyboard.spaceKey.IsActuated();
+        Vector2 moveVector = _inputActions.Player.Move.ReadValue<Vector2>();
+        bool jumpPressed = _inputActions.Player.Jump.WasPressedThisFrame();
 
         foreach (RefRW<NetcodePlayerInput> netcodePlayerInput 
         in SystemAPI.Query<RefRW<NetcodePlayerInput>>().WithAll<GhostOwnerIsLocal>())
         {
-            netcodePlayerInput.ValueRW.inputVector = inputVector;
-            netcodePlayerInput.ValueRW.lookYaw = cameraYaw;
-            netcodePlayerInput.ValueRW.jump = jump;
-        }
-    }
+            float2 dotsMoveInput = new float2(moveVector.x, moveVector.y);
+            
+            netcodePlayerInput.ValueRW.inputVector = dotsMoveInput;
 
-    [BurstCompile]
-    public void OnDestroy(ref SystemState state)
-    {
-        
+            if (jumpPressed)
+            {
+                netcodePlayerInput.ValueRW.jump.Set();
+            }
+            
+            netcodePlayerInput.ValueRW.lookYaw = cameraYaw;
+        }
     }
 }

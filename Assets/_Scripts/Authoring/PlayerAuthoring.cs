@@ -23,5 +23,5 @@ public struct NetcodePlayerInput : IInputComponentData
 {
     public float2 inputVector;
     public float lookYaw;
-    public bool jump;
+    public InputEvent jump;
 }

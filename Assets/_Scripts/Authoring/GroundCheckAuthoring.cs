@@ -72,6 +72,4 @@ public struct GroundCheckData : IComponentData
     public BlobAssetReference<Unity.Physics.Collider> castShape;
     public float distanceToFeet;
     public float castDistance;
-
-    public bool isGrounded;
 }
